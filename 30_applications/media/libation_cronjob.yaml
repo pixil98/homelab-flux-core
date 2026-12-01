@@ -10,8 +10,23 @@ spec:
   successfulJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      # Retries re-enter Libation's deregister path, which is destructive.
-      backoffLimit: 0
+      # Retries re-enter Libation's deregister path, which is destructive, so only retry
+      # the exit code run.sh reserves for a transient network failure (75) and fail the
+      # Job on anything else. That deregister only succeeds with an access token that
+      # expired moments ago, and every retry starts from the Secret's stale tokens.
+      backoffLimit: 2
+      podFailurePolicy:
+        rules:
+        - action: Count
+          onExitCodes:
+            containerName: libation
+            operator: In
+            values: [75]
+        - action: FailJob
+          onExitCodes:
+            containerName: libation
+            operator: NotIn
+            values: [0, 75]
       template:
         spec:
           # Accounts arrive as a mounted Secret, so the job needs no Kubernetes API access.
