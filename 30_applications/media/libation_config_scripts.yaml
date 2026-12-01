@@ -43,6 +43,30 @@ data:
       exit 1
     fi
 
-    /libation/LibationCli scan
+    # Amazon intermittently resets TLS handshakes and Libation tries each token refresh
+    # once, so scan accounts one at a time with retries: a blip, or one friend's dead
+    # login, would otherwise abort the scan for everyone. A failed refresh makes Libation
+    # try /auth/deregister with the old access token, which Amazon only honours if that
+    # token expired moments ago; a retry resends the same token the first attempt did.
+    mapfile -t ids < <(jq -r '.Accounts[].AccountId' "$${LIBATION_CONFIG_INTERNAL}/AccountsSettings.json")
+    failed=()
+    for id in "$${ids[@]}"; do
+      attempt=1
+      until /libation/LibationCli scan "$${id}"; do
+        if [ "$${attempt}" -ge 3 ]; then
+          failed+=("$${id}")
+          break
+        fi
+        echo "scan of $${id} failed, retrying (attempt $${attempt}/3)" >&2
+        sleep $((attempt * 30))
+        attempt=$((attempt + 1))
+      done
+    done
+
     /libation/LibationCli set-status -d
     /libation/LibationCli liberate
+
+    if [ $${#failed[@]} -gt 0 ]; then
+      echo "could not scan: $${failed[*]}" >&2
+      exit 1
+    fi
