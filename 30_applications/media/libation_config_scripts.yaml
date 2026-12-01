@@ -43,30 +43,22 @@ data:
       exit 1
     fi
 
-    # Amazon intermittently resets TLS handshakes and Libation tries each token refresh
-    # once, so scan accounts one at a time with retries: a blip, or one friend's dead
-    # login, would otherwise abort the scan for everyone. A failed refresh makes Libation
-    # try /auth/deregister with the old access token, which Amazon only honours if that
-    # token expired moments ago; a retry resends the same token the first attempt did.
-    mapfile -t ids < <(jq -r '.Accounts[].AccountId' "$${LIBATION_CONFIG_INTERNAL}/AccountsSettings.json")
-    failed=()
-    for id in "$${ids[@]}"; do
-      attempt=1
-      until /libation/LibationCli scan "$${id}"; do
-        if [ "$${attempt}" -ge 3 ]; then
-          failed+=("$${id}")
-          break
-        fi
-        echo "scan of $${id} failed, retrying (attempt $${attempt}/3)" >&2
-        sleep $((attempt * 30))
-        attempt=$((attempt + 1))
-      done
-    done
+    # Amazon intermittently resets TLS connections and Libation makes a single attempt at
+    # each request, so one blip fails the run. When the output shows a reset, exit 75 and
+    # the Job retries the whole run (podFailurePolicy in libation_cronjob.yaml); any other
+    # failure keeps its own exit code and fails the Job without a retry.
+    cli_log=$(mktemp)
+    libation_cli() {
+      local rc=0
+      /libation/LibationCli "$@" 2>&1 | tee "$${cli_log}" || rc=$?
+      if [ "$${rc}" -ne 0 ] \
+        && grep -q -E 'Connection reset by peer|The SSL connection could not be established' "$${cli_log}"; then
+        echo "transient network failure talking to Amazon; exiting 75 so the Job retries" >&2
+        exit 75
+      fi
+      return "$${rc}"
+    }
 
-    /libation/LibationCli set-status -d
-    /libation/LibationCli liberate
-
-    if [ $${#failed[@]} -gt 0 ]; then
-      echo "could not scan: $${failed[*]}" >&2
-      exit 1
-    fi
+    libation_cli scan
+    libation_cli set-status -d
+    libation_cli liberate
