@@ -20,8 +20,6 @@ stringData:
   AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
   AUTHENTIK_ERROR_REPORTING__ENVIRONMENT: "k8s"
   AUTHENTIK_ERROR_REPORTING__SEND_PII: "false"
-  AUTHENTIK_EVENTS__CONTEXT_PROCESSORS__ASN: "/geoip/GeoLite2-ASN.mmdb"
-  AUTHENTIK_EVENTS__CONTEXT_PROCESSORS__GEOIP: "/geoip/GeoLite2-City.mmdb"
   AUTHENTIK_LOG_LEVEL: "${vals_apps_auth_authentik_logLevel:=info}"
   AUTHENTIK_OUTPOSTS__CONTAINER_IMAGE_BASE: "ghcr.io/goauthentik/%(type)s:%(version)s"
   AUTHENTIK_POSTGRESQL__HOST: "authentik-postgresql-rw"
