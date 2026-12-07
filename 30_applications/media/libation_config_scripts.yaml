@@ -43,6 +43,31 @@ data:
       exit 1
     fi
 
-    /libation/LibationCli scan
-    /libation/LibationCli set-status -d
-    /libation/LibationCli liberate
+    # Connections to Amazon sometimes drop (reset during the TLS handshake, or a response
+    # cut short) and Libation doesn't retry its token refresh, so one drop fails the run.
+    # When a failed call's output shows one of those errors, exit 75 and the Job retries
+    # the whole run (podFailurePolicy in libation_cronjob.yaml); any other failure keeps
+    # its own exit code and fails the Job without a retry.
+    cli_log=$(mktemp)
+    libation_cli() {
+      local rc=0
+      /libation/LibationCli "$@" 2>&1 | tee "$${cli_log}" || rc=$?
+      if [ "$${rc}" -ne 0 ] \
+        && grep -q -E 'Connection reset by peer|The SSL connection could not be established|The response ended prematurely' "$${cli_log}"; then
+        echo "transient network failure talking to Amazon; exiting 75 so the Job retries" >&2
+        exit 75
+      fi
+      return "$${rc}"
+    }
+
+    # Scan one account per LibationCli call. A multi-account scan refreshes each account's
+    # token in turn while the earlier accounts' library scans are already running, and
+    # those later refreshes are the ones that drop: about half of all runs failed that way.
+    # Overlapping scans that do pass can also miss books. One account at a time nothing
+    # overlaps, and every refresh and scan passed in testing.
+    mapfile -t ids < <(jq -r '.Accounts[].AccountId' "$${LIBATION_CONFIG_INTERNAL}/AccountsSettings.json")
+    for id in "$${ids[@]}"; do
+      libation_cli scan "$${id}"
+    done
+    libation_cli set-status -d
+    libation_cli liberate
