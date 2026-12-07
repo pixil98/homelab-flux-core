@@ -10,10 +10,12 @@ spec:
   successfulJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      # Retries re-enter Libation's deregister path, which is destructive, so only retry
-      # the exit code run.sh reserves for a transient network failure (75) and fail the
-      # Job on anything else. That deregister only succeeds with an access token that
-      # expired moments ago, and every retry starts from the Secret's stale tokens.
+      # Retries re-enter Libation's deregister path, which can wipe a friend's device
+      # registration, so only retry the exit code run.sh reserves for a dropped connection
+      # (75) and fail the Job on anything else. Amazon rejects that deregister when the
+      # access token is long expired, and each retry rebuilds the accounts from the
+      # Secret, whose tokens are weeks old unless someone signed up in the last hour.
+      # AudibleApi#90 removes the deregister call.
       backoffLimit: 2
       podFailurePolicy:
         rules:

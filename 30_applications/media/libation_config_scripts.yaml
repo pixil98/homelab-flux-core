@@ -43,10 +43,11 @@ data:
       exit 1
     fi
 
-    # Amazon sometimes drops a connection mid-request and Libation makes a single attempt
-    # at each one, so a blip fails the run. When the output shows a dropped connection,
-    # exit 75 and the Job retries the whole run (podFailurePolicy in libation_cronjob.yaml);
-    # any other failure keeps its own exit code and fails the Job without a retry.
+    # Connections to Amazon sometimes drop (reset during the TLS handshake, or a response
+    # cut short) and Libation doesn't retry its token refresh, so one drop fails the run.
+    # When a failed call's output shows one of those errors, exit 75 and the Job retries
+    # the whole run (podFailurePolicy in libation_cronjob.yaml); any other failure keeps
+    # its own exit code and fails the Job without a retry.
     cli_log=$(mktemp)
     libation_cli() {
       local rc=0
@@ -59,10 +60,11 @@ data:
       return "$${rc}"
     }
 
-    # Scan one account per run. A multi-account scan refreshes each account's token while
-    # the earlier accounts' library scans are still running, and those later refreshes fail
-    # about half the time; the overlapping scans also come back short. One at a time, every
-    # refresh and scan succeeds.
+    # Scan one account per LibationCli call. A multi-account scan refreshes each account's
+    # token in turn while the earlier accounts' library scans are already running, and
+    # those later refreshes are the ones that drop: about half of all runs failed that way.
+    # Overlapping scans that do pass can also miss books. One account at a time nothing
+    # overlaps, and every refresh and scan passed in testing.
     mapfile -t ids < <(jq -r '.Accounts[].AccountId' "$${LIBATION_CONFIG_INTERNAL}/AccountsSettings.json")
     for id in "$${ids[@]}"; do
       libation_cli scan "$${id}"
