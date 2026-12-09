@@ -170,7 +170,7 @@ data:
                 "type": "prometheus",
                 "uid": "$datasource"
               },
-              "expr": "${__to:date:seconds} - max(bind_boot_time_seconds{instance=~\"$node:.*\"}) ",
+              "expr": "$${__to:date:seconds} - max(bind_boot_time_seconds{instance=~\"$node:.*\"}) ",
               "instant": true,
               "interval": "",
               "intervalFactor": 1,
@@ -252,7 +252,7 @@ data:
                 "type": "prometheus",
                 "uid": "$datasource"
               },
-              "expr": "${__to:date:seconds} - max(bind_config_time_seconds{instance=~\"$node:.*\"})",
+              "expr": "$${__to:date:seconds} - max(bind_config_time_seconds{instance=~\"$node:.*\"})",
               "instant": true,
               "interval": "",
               "intervalFactor": 1,

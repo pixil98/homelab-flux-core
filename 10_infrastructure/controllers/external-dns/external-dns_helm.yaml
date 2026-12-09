@@ -37,7 +37,8 @@ spec:
       create: true
     domainFilters:
       - ${vals_info_cluster_domain}
-      - ${secrets_apps_mapper_mapper_domain}
+      # Empty on clusters that don't run mapper.
+      - ${secrets_apps_mapper_mapper_domain:=}
     # Unique per cluster so multiple clusters never fight over the same ownership TXTs.
     txtOwnerId: ${vals_info_cluster_name}
     # Keep the ownership TXTs from colliding with real apex TXT (SPF/DMARC) records.
