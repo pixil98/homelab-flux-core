@@ -5,6 +5,9 @@ metadata:
   namespace: games
 spec:
   instances: 1
+  # A single instance has no replica to fail over to, so a PodDisruptionBudget
+  # protects nothing and only blocks node drains, such as Talos upgrades.
+  enablePDB: false
 
   # Image comes from 10_infrastructure/configs/cnpg-system, where Renovate bumps it.
   imageCatalogRef:
