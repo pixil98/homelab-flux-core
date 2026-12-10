@@ -12,7 +12,7 @@ spec:
         kind: HelmRepository
         name: dragonfly-operator
         namespace: flux-system
-      version: "v1.8.0"
+      version: "v1.9.0"
       interval: 6h
   interval: 30m
   install:
