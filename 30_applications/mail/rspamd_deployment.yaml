@@ -32,7 +32,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: rspamd
-          image: docker.io/rspamd/rspamd:4.3.2@sha256:aa5fb5c7d82a4691799b317f2e1af45aa6aeac3158a3cfc62111c078f61a1c98
+          image: docker.io/rspamd/rspamd:4.3.3@sha256:03afc1fc363b96d4bfa54dabed7af312428dc1ceaf04761859f07ad047d07581
           imagePullPolicy: IfNotPresent
           securityContext:
             capabilities:
