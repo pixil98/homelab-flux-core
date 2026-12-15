@@ -43,7 +43,7 @@ spec:
           restartPolicy: Never
           containers:
           - name: libation
-            image: docker.io/rmcrackan/libation:14.2.5@sha256:7bb47a417311d154c6691747320d0b62ce15527280ad99f0e2a85ac9a6b07e40
+            image: docker.io/rmcrackan/libation:14.3.1@sha256:0a210cdc74114389616c10309b5aa88a3dad7ec1a638c29a92cfa5a346970bd9
             imagePullPolicy: Always
             args:
               - /bin/bash
