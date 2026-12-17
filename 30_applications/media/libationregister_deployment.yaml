@@ -28,8 +28,9 @@ spec:
       containers:
         - name: libation-register
           # Built FROM docker.io/rmcrackan/libation; keep its Libation version in step with
-          # the libation CronJob's image tag.
-          image: ghcr.io/pixil98/libation-signup:0.0.3@sha256:91e11c4e958ca5cf5ea3f6c854b4c493729d71a9f661275258f01f8607c5ad77
+          # the libation CronJob's image tag. Tracks main: Renovate bumps the digest after
+          # each libation-signup build, so there's no release tag to cut.
+          image: ghcr.io/pixil98/libation-signup:main@sha256:76871a9d2b0ff68f473c7f242524ab068953362390727177d07d6fe4ff41bac6
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
