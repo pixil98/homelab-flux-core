@@ -100,7 +100,7 @@ spec:
               readOnly: true
         # Syncs labelled ConfigMaps into the exact paths used by application icons.
         - name: icon-sidecar
-          image: quay.io/kiwigrid/k8s-sidecar:2.14.3@sha256:52d311dcedd587421a236c4d6c621f05614c40a51386e955e0699dca97ec0880
+          image: quay.io/kiwigrid/k8s-sidecar:2.15.0@sha256:86c1d2efd9a9d9283d560c3d77b854a61f7676617ab8fccbfd054983e1927255
           imagePullPolicy: IfNotPresent
           ports:
             - name: icon-health
