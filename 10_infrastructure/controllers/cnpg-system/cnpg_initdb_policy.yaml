@@ -1,3 +1,5 @@
+# CloudNativePG up to 1.30 runs initdb in a Job. Delete this policy and its
+# binding once the operator is on 1.31; the Pod policy below replaces it.
 apiVersion: admissionregistration.k8s.io/v1
 kind: MutatingAdmissionPolicy
 metadata:
@@ -79,3 +81,83 @@ metadata:
   name: cnpg-initdb-policy-binding
 spec:
   policyName: cnpg-initdb-policy
+---
+# CloudNativePG 1.31 stopped creating initdb Jobs, so the policy above stops
+# matching once the operator is on 1.31. A new instance is bootstrapped by the
+# "bootstrap-instance" init container of its Pod, which runs the same
+# `/controller/manager instance init ...` command the Job did. On a volume that
+# already holds PGDATA, that command moves the data aside and starts an empty
+# instance. This wraps it the same way, so a recreated cluster reuses its data.
+#
+# Only initdb is wrapped: join, pg_basebackup and the recovery bootstraps run
+# `instance join` / `instance restore` / ... and are left alone. Once wrapped,
+# command[1] is no longer "instance", so a reinvocation doesn't match again.
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicy
+metadata:
+  name: cnpg-initdb-pod-policy
+spec:
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["pods"]
+    objectSelector:
+      matchLabels:
+        cnpg.io/podRole: instance
+  matchConditions:
+    - name: has-initdb-bootstrap-container
+      expression: >
+        has(object.spec.initContainers) &&
+        object.spec.initContainers.exists(c,
+          c.name == 'bootstrap-instance' &&
+          has(c.command) && size(c.command) >= 3 &&
+          c.command[1] == 'instance' && c.command[2] == 'init')
+  failurePolicy: Fail
+  reinvocationPolicy: IfNeeded
+  mutations:
+    - patchType: "JSONPatch"
+      jsonPatch:
+        expression: >
+          [
+            JSONPatch{
+              op: "replace",
+              path: "/spec/initContainers/"
+                    + string(object.spec.initContainers.map(c, c.name).indexOf("bootstrap-instance"))
+                    + "/command",
+              value: ["/bin/bash","-c",
+                [
+                  "set -e",
+                  "echo \"Checking if folder $PGDATA already exists\"",
+                  "if [ -d \"$PGDATA\" ]; then",
+                  "  echo \"✓ Folder $PGDATA already exists, reusing it.\"",
+                  "  exit 0",
+                  "fi",
+                  "echo \"✗ Folder $PGDATA doesn't exist yet\"",
+                  "echo \"→ Run original CloudNativePG init...\"",
+                  "exec \"$0\" \"$@\""
+                ].join("\n")
+              ]
+            },
+            JSONPatch{
+              op: "add",
+              path: "/spec/initContainers/"
+                    + string(object.spec.initContainers.map(c, c.name).indexOf("bootstrap-instance"))
+                    + "/args",
+              value:
+                object.spec.initContainers[object.spec.initContainers.map(c, c.name).indexOf("bootstrap-instance")].command
+                +
+                (has(object.spec.initContainers[object.spec.initContainers.map(c, c.name).indexOf("bootstrap-instance")].args)
+                  ? object.spec.initContainers[object.spec.initContainers.map(c, c.name).indexOf("bootstrap-instance")].args
+                  : []
+                )
+            }
+          ]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicyBinding
+metadata:
+  name: cnpg-initdb-pod-policy-binding
+spec:
+  policyName: cnpg-initdb-pod-policy
