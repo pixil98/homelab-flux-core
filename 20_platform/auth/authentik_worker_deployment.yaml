@@ -106,7 +106,7 @@ spec:
               mountPath: /certs/auth.${vals_info_cluster_domain}
         # Syncs Secrets labelled goauthentik.io/blueprint into /blueprints/custom
         - name: blueprint-sidecar
-          image: quay.io/kiwigrid/k8s-sidecar:2.15.0@sha256:86c1d2efd9a9d9283d560c3d77b854a61f7676617ab8fccbfd054983e1927255
+          image: quay.io/kiwigrid/k8s-sidecar:2.16.0@sha256:43dfd4f8bf7f2f9d54a7aae750ef688523cf97fc979fd9a48d18fff5371c43e7
           imagePullPolicy: IfNotPresent
           ports:
             - name: health
