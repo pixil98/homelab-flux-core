@@ -30,6 +30,18 @@
       "matchPackageNames": ["ghcr.io/cloudnative-pg/postgresql"],
       "matchUpdateTypes": ["major"],
       "enabled": false
+    },
+    {
+      "description": "Paperless's gotenberg client still calls routes that gotenberg 9 removed (https://github.com/paperless-ngx/paperless-ngx/discussions/14914)",
+      "matchPackageNames": ["docker.io/gotenberg/gotenberg"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "authentik flags an outpost as outdated when its version differs from the server's, so update them together",
+      "matchPackageNames": ["ghcr.io/goauthentik/server", "ghcr.io/goauthentik/ldap"],
+      "matchUpdateTypes": ["major", "minor", "patch"],
+      "groupName": "authentik"
     }
   ]
 }
