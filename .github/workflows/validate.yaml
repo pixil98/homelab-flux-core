@@ -12,7 +12,7 @@ permissions:
 env:
   # Keep in step with the Flux controllers on the clusters, which are upgraded
   # by hand.
-  FLUX_VERSION: v2.8.8
+  FLUX_VERSION: v2.10.1
   # renovate: datasource=github-releases depName=yannh/kubeconform
   KUBECONFORM_VERSION: v0.8.0
   # renovate: datasource=pypi depName=yamllint
