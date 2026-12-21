@@ -84,6 +84,8 @@ spec:
           volumeMounts:
             - name: config
               mountPath: /config
+            - name: cache
+              mountPath: /cache
             - name: library
               mountPath: /data/library
             - name: upload
@@ -111,6 +113,10 @@ spec:
         - name: config
           secret:
             secretName: immich-server-config
+        # Immich's v4 upgrade notes ask for /cache, for data it can download again.
+        # v4.0.0 doesn't write to it yet.
+        - name: cache
+          emptyDir: {}
         - name: library
           persistentVolumeClaim:
             claimName: immich-library
