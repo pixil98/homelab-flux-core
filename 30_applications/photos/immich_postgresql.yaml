@@ -8,7 +8,13 @@ spec:
   # A single instance has no replica to fail over to, so a PodDisruptionBudget
   # protects nothing and only blocks node drains, such as Talos upgrades.
   enablePDB: false
-  imageName: ghcr.io/tensorchord/cloudnative-vectorchord:18.6-1.1.1@sha256:c7672bc011351a587cc292a94aac7eeebb593ed2e120077bd9c9944c9467db93
+
+  # Image comes from 10_infrastructure/configs/cnpg-system, where Renovate bumps it.
+  imageCatalogRef:
+    apiGroup: postgresql.cnpg.io
+    kind: ClusterImageCatalog
+    name: postgresql-system-trixie
+    major: 18
 
   # Tuned for vector workloads + bursty writes
   postgresql:
@@ -21,7 +27,14 @@ spec:
       checkpoint_completion_target: "0.9"
 
     shared_preload_libraries:
-      - "vchord.so"
+      - "vchord"
+
+    # VectorChord from the pgsty fork, which Immich's own image uses.
+    # pgvector comes with the catalog image.
+    extensions:
+      - name: vchord
+        image:
+          reference: ghcr.io/pgsty/cnpg/vchord:1.5.0-18@sha256:4d9b1d96766b90ca7b81627f7487b1425661daa1cb701ce0e1d42eedd2ca5b32
 
   superuserSecret:
     name: immich-postgresql-superuser
