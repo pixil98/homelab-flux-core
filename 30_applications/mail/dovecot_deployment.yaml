@@ -30,7 +30,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: dovecot
-          image: docker.io/dovecot/dovecot:2.4.5@sha256:2564985c2ab4ed7e6390256ce6ecbe771c9a346241bc9e56f7d10585c7b51aa4
+          image: docker.io/dovecot/dovecot:2.4.5@sha256:9d18926dae1304cc7daff288c62bb85dbb438375bfa52ee025c47d6eed1863bd
           imagePullPolicy: IfNotPresent
           env:
             - name: DOVECOT_TLS_CERT_FILE
