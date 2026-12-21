@@ -28,7 +28,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: roundcube
-          image: docker.io/roundcube/roundcubemail:1.7.7-apache@sha256:8641bc68a66dac8929aef6782c32c18aa247413a0f0b571e16204039ad2e5497
+          image: docker.io/roundcube/roundcubemail:1.7.7-apache@sha256:3419ba24025fb25005f9721d43d055e4d8eaa4b5fd56fa8afb9c0c4869e9f1b4
           imagePullPolicy: IfNotPresent
           env:
             - name: ROUNDCUBEMAIL_DB_TYPE
