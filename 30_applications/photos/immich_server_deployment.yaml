@@ -27,7 +27,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: immich-server
-          image: ghcr.io/immich-app/immich-server:v3.4.3@sha256:28d427a66d98fd2812211fb596639eab213d3450472b458601cf8de8d2e81440
+          image: ghcr.io/immich-app/immich-server:v4.0.0@sha256:88829492f94adbfd74200408039fb0be870ebeff1c374976a55a8bfdc7f90ed0
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
@@ -84,6 +84,8 @@ spec:
           volumeMounts:
             - name: config
               mountPath: /config
+            - name: cache
+              mountPath: /cache
             - name: library
               mountPath: /data/library
             - name: upload
@@ -111,6 +113,10 @@ spec:
         - name: config
           secret:
             secretName: immich-server-config
+        # Immich's v4 upgrade notes ask for /cache, for data it can download again.
+        # v4.0.0 doesn't write to it yet.
+        - name: cache
+          emptyDir: {}
         - name: library
           persistentVolumeClaim:
             claimName: immich-library
