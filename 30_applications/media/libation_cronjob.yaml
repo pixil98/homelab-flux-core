@@ -76,6 +76,9 @@ spec:
               mountPath: /db
             - name: tmp
               mountPath: /tmp
+            - name: jq
+              mountPath: /opt/jq
+              readOnly: true
           volumes:
           - name: settings
             configMap:
@@ -95,3 +98,8 @@ spec:
             emptyDir: {}
           - name: tmp
             emptyDir: {}
+          # run.sh needs jq, which the Libation image dropped in 14.6.0. The official jq
+          # image is a single static binary, so it runs straight from the mount.
+          - name: jq
+            image:
+              reference: ghcr.io/jqlang/jq:1.8.2@sha256:b9c68867e5766576263a222e91db3de422d802069c7af70440e667a95344e486

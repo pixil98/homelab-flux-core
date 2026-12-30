@@ -10,6 +10,9 @@ data:
     set -euo pipefail
     shopt -s nullglob
 
+    # The Libation image no longer ships jq; libation_cronjob.yaml mounts it here.
+    PATH="/opt/jq:$${PATH}"
+
     accounts=(/accounts/*.json)
     if [ $${#accounts[@]} -eq 0 ]; then
       echo "no accounts in Secret libation-accounts; friends sign in through libation-register" >&2
