@@ -31,3 +31,37 @@ spec:
       daily: 7
       weekly: 4
       monthly: 3
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: volsync-restic-jellyfin-config
+  namespace: media
+type: Opaque
+stringData:
+  RESTIC_REPOSITORY: "s3:${vals_infra_storage_backup_s3Endpoint}/${vals_info_cluster_name}/media-jellyfin-config"
+  RESTIC_PASSWORD: "${secrets_infra_storage_backup_resticPassword}"
+  AWS_ACCESS_KEY_ID: "${secrets_infra_storage_backup_awsAccessKeyId}"
+  AWS_SECRET_ACCESS_KEY: "${secrets_infra_storage_backup_awsSecretAccessKey}"
+---
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: jellyfin-config-backup
+  namespace: media
+spec:
+  paused: ${vals_infra_storage_backup_paused}
+  sourcePVC: jellyfin-config-pvc
+  trigger:
+    schedule: "50 2 * * *"
+  restic:
+    pruneIntervalDays: 14
+    repository: volsync-restic-jellyfin-config
+    volumeSnapshotClassName: truenas-iscsi
+    copyMethod: Snapshot
+    storageClassName: truenas-iscsi-ephemeral
+    cacheStorageClassName: truenas-iscsi-ephemeral
+    retain:
+      daily: 7
+      weekly: 4
+      monthly: 3

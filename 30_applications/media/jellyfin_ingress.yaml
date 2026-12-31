@@ -1,0 +1,31 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: jellyfin
+  namespace: media
+  labels:
+    app.kubernetes.io/name: jellyfin-server
+  annotations:
+    cert-manager.io/cluster-issuer: ${vals_infra_certManager_issuer}
+    external-dns.kubernetes.io/target: ${vals_info_cluster_publicHost}
+    # Body size and buffering from Jellyfin's nginx guide:
+    # https://jellyfin.org/docs/general/post-install/networking/reverse-proxy/nginx/
+    nginx.ingress.kubernetes.io/proxy-body-size: "20m"
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - "watch.${vals_info_cluster_domain}"
+      secretName: jellyfin-tls
+  rules:
+    - host: "watch.${vals_info_cluster_domain}"
+      http:
+        paths:
+          - path: "/"
+            pathType: Prefix
+            backend:
+              service:
+                name: jellyfin
+                port:
+                  name: http
