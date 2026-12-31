@@ -1,0 +1,109 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jellyfin-server
+  namespace: media
+  labels:
+    app.kubernetes.io/name: jellyfin-server
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: jellyfin-server
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: jellyfin-server
+    spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: jellyfin
+          image: "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771"
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: TZ
+              value: "America/Chicago"
+          ports:
+            - name: http
+              containerPort: 8096
+              protocol: TCP
+          # No GPU on the workers, so transcoding is software and needs room
+          # to use several cores.
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              cpu: 4000m
+              memory: 4Gi
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: cache
+              mountPath: /cache
+            - name: movies
+              mountPath: /media/movies
+              readOnly: true
+            - name: tv
+              mountPath: /media/tv
+              readOnly: true
+            - name: music
+              mountPath: /media/music
+              readOnly: true
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+          # Database migrations on an upgrade can take a while.
+          startupProbe:
+            failureThreshold: 60
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: jellyfin-config-pvc
+        # Transcodes and resized images, both rebuilt on demand. Bounded so a
+        # runaway transcode evicts Jellyfin rather than filling the node.
+        - name: cache
+          emptyDir:
+            sizeLimit: 20Gi
+        - name: movies
+          persistentVolumeClaim:
+            claimName: movies-pvc
+            readOnly: true
+        - name: tv
+          persistentVolumeClaim:
+            claimName: tv-pvc
+            readOnly: true
+        - name: music
+          persistentVolumeClaim:
+            claimName: music-pvc
+            readOnly: true
+      dnsConfig:
+          options:
+            - name: ndots
+              value: "2"
